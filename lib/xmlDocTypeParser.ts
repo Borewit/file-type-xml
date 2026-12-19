@@ -57,19 +57,57 @@ export function parseDoctype(raw: string): ParsedDoctype {
 }
 
 /**
- * Extract the internal general entities declared in a DOCTYPE internal subset,
- * e.g. `<!ENTITY ns_svg "http://www.w3.org/2000/svg">`.
- * Parameter entities and external entities are ignored.
+ * Decode numeric character references, e.g. `&#103;` or `&#x67;`.
  */
-export function parseEntities(internalSubset: string): Map<string, string> {
-	const entityRe = /<!ENTITY\s+([^\s%"'<>&;]+)\s+(?:"([^"]*)"|'([^']*)')\s*>/g;
-	const entities = new Map<string, string>();
-	for (const [, name, doubleQuoted, singleQuoted] of internalSubset.matchAll(
-		entityRe,
+function decodeCharacterReferences(value: string): string {
+	return value.replace(
+		/&#(?:x([0-9a-fA-F]+)|([0-9]+));/g,
+		(reference, hexadecimal, decimal) => {
+			const codePoint = hexadecimal
+				? Number.parseInt(hexadecimal, 16)
+				: Number.parseInt(decimal, 10);
+			return codePoint <= 0x10ffff
+				? String.fromCodePoint(codePoint)
+				: reference;
+		},
+	);
+}
+
+/**
+ * Extract the general entities declared in a DOCTYPE internal subset,
+ * e.g. `<!ENTITY ns_svg "http://www.w3.org/2000/svg">`.
+ * The value of an external entity is undefined. Parameter entities are ignored.
+ */
+export function parseEntities(
+	internalSubset: string,
+): Map<string, string | undefined> {
+	const entities = new Map<string, string | undefined>();
+	let declaration: string[] = [];
+	// Quoted literals are a single token, as these may contain markup
+	for (const [token] of internalSubset.matchAll(
+		/"[^"]*"|'[^']*'|[<>]|[^\s"'<>]+/g,
 	)) {
-		// The first declaration of an entity is binding
-		if (!entities.has(name)) {
-			entities.set(name, doubleQuoted ?? singleQuoted);
+		if (token === "<") {
+			declaration = [];
+		} else if (token !== ">") {
+			declaration.push(token);
+		} else {
+			const [keyword, name, value] = declaration;
+			// The first declaration of an entity is binding
+			if (
+				keyword === "!ENTITY" &&
+				value &&
+				name !== "%" &&
+				!entities.has(name)
+			) {
+				entities.set(
+					name,
+					/^["']/.test(value)
+						? decodeCharacterReferences(value.slice(1, -1))
+						: undefined,
+				);
+			}
+			declaration = [];
 		}
 	}
 	return entities;

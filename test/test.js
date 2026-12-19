@@ -368,6 +368,18 @@ describe("XML detector", () => {
 					assert.strictEqual(detector.fileType?.mime, "image/svg+xml");
 				});
 
+				it("namespace entity containing character references", () => {
+					detectSvg(
+						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/sv&#103;">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("namespace entity declared after a comment containing a quote", () => {
+					detectSvg(
+						`<!DOCTYPE svg [<!-- it's --><!ELEMENT svg ANY><!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
 				it("prefixed namespace declared through a single-quoted entity", () => {
 					detectSvg(
 						"<!DOCTYPE svg [<!ENTITY ns 'http://www.w3.org/2000/svg'>]><s:svg xmlns:s='&ns;'/>",
@@ -391,6 +403,30 @@ describe("XML detector", () => {
 				it("entity resolving to another namespace", () => {
 					isNotSvg(
 						'<!DOCTYPE svg [<!ENTITY ns "urn:example:other">]><svg xmlns="&ns;"/>',
+					);
+				});
+
+				it("escaped reference is a literal namespace", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&amp;ns;"/>`,
+					);
+				});
+
+				it("declaration inside a parameter entity value", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY % unused '<!ENTITY ns "http://www.w3.org/2000/svg">'><!ENTITY ns "urn:example:other">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("external entity declared first is binding", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY ns SYSTEM "urn:example:external"><!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("entity names are case sensitive", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY NS "urn:example:other"><!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&NS;"/>`,
 					);
 				});
 
