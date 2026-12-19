@@ -336,20 +336,35 @@ export function createXmlDetector(options: XmlDetectorOptions = {}): Detector {
 				xmlDetection = probeXmlBuffer(sample.subarray(0, length));
 			}
 			if (xmlDetection.xml) {
-				const buffer = new Uint8Array(Math.min(512, sampleSize));
-				await tokenizer.ignore(xmlDetection.offset);
-				let remaining = sampleSize - xmlDetection.offset;
+				const start = tokenizer.position;
 				const xmlTextDetector = new XmlTextDetector();
 				const textDecoder = new TextDecoder(xmlDetection.encoding);
-				while (remaining > 0 && !xmlTextDetector.onEnd) {
-					const chunk = buffer.subarray(0, Math.min(buffer.length, remaining));
-					const len = await tokenizer.readBuffer(chunk, { mayBeLess: true });
-					remaining -= len;
-					const text = textDecoder.decode(chunk.subarray(0, len));
-					xmlTextDetector.write(text);
-					if (len < chunk.length) {
-						xmlTextDetector.close();
+				// Parse the bytes already peeked, before reading any further.
+				let chunk = sample.subarray(xmlDetection.offset, length);
+				let inspected = length;
+				let endOfFile = length < sample.length;
+				const buffer = new Uint8Array(512);
+				while (true) {
+					xmlTextDetector.write(textDecoder.decode(chunk, { stream: true }));
+					if (xmlTextDetector.onEnd) {
+						break;
 					}
+					if (endOfFile) {
+						xmlTextDetector.close();
+						break;
+					}
+					const target = buffer.subarray(0, sampleSize - inspected);
+					if (target.length === 0) {
+						break;
+					}
+					// Continue after the bytes inspected, skipping what has been peeked.
+					const bytesRead = await tokenizer.readBuffer(target, {
+						position: start + inspected,
+						mayBeLess: true,
+					});
+					inspected += bytesRead;
+					endOfFile = bytesRead < target.length;
+					chunk = target.subarray(0, bytesRead);
 				}
 				return (
 					xmlTextDetector.fileType ?? {

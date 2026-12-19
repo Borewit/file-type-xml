@@ -717,6 +717,58 @@ describe("XML prolog detection (#114)", () => {
 		});
 	});
 
+	describe("tokenizer usage", () => {
+		async function tokenizersOf(data) {
+			return [
+				fromBuffer(data),
+				await fromStream(Readable.from([data], { objectMode: false })),
+			];
+		}
+
+		it("does not read when the peeked bytes are conclusive", async () => {
+			for (const tokenizer of await tokenizersOf(Buffer.from(svg))) {
+				tokenizer.readBuffer = () => assert.fail("should not read");
+				assert.deepEqual(await detectXml.detect(tokenizer), expected);
+				assert.strictEqual(tokenizer.position, 0);
+				await tokenizer.close();
+			}
+		});
+
+		it("continues reading after the peeked bytes", async () => {
+			const data = Buffer.from(
+				`<?xml version="1.0"?><!-- ${"é".repeat(1000)} -->${svg}`,
+			);
+			for (const tokenizer of await tokenizersOf(data)) {
+				assert.deepEqual(await detectXml.detect(tokenizer), expected);
+				await tokenizer.close();
+			}
+		});
+
+		it("detects from a tokenizer which is not at the start of the file", async () => {
+			const data = Buffer.from(
+				`skip<?xml version="1.0"?><!-- ${"x".repeat(1000)} -->${svg}`,
+			);
+			for (const tokenizer of await tokenizersOf(data)) {
+				await tokenizer.ignore(4);
+				assert.deepEqual(await detectXml.detect(tokenizer), expected);
+				await tokenizer.close();
+			}
+		});
+
+		it("does not throw on malformed XML", async () => {
+			for (const text of ["<a></b>", "<a/>text"]) {
+				const data = Buffer.from(`<?xml version="1.0"?>${text}`);
+				for (const tokenizer of await tokenizersOf(data)) {
+					assert.deepEqual(await detectXml.detect(tokenizer), {
+						ext: "xml",
+						mime: "application/xml",
+					});
+					await tokenizer.close();
+				}
+			}
+		});
+	});
+
 	it("keeps XmlTextDetector support for prologs", () => {
 		for (const [, prolog] of prologs) {
 			const detector = new XmlTextDetector({ fullScan: true });
