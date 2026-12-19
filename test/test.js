@@ -70,6 +70,13 @@ describe("XML detector", () => {
 				});
 			});
 
+			it("should detect SVG with its namespace declared through an entity", async () => {
+				await expectXmlDetection("illustrator-entity-namespace.svg", {
+					mime: "image/svg+xml",
+					ext: "svg",
+				});
+			});
+
 			describe("SVG without XML header", () => {
 				function detectSvg(fixture) {
 					return expectXmlDetection(fixture, {
@@ -293,6 +300,21 @@ describe("XML detector", () => {
 		});
 	});
 
+	it("does not resolve names of built-in object properties", async () => {
+		for (const text of [
+			"<constructor/>",
+			'<a xmlns="constructor"/>',
+			'<!DOCTYPE a PUBLIC "constructor" "a.dtd"><a/>',
+			'<!DOCTYPE a [<!ENTITY ns "constructor">]><a xmlns="&ns;"/>',
+		]) {
+			assert.deepEqual(
+				await detectXml.detect(fromBuffer(Buffer.from(text))),
+				{ ext: "xml", mime: "application/xml" },
+				text,
+			);
+		}
+	});
+
 	describe("XmlTextDetector", () => {
 		describe("SVG Text detection", () => {
 			function detectSvg(svgText) {
@@ -342,6 +364,48 @@ describe("XML detector", () => {
 					);
 					detectSvg(svgText);
 				});
+
+				it("namespace declared through an internal DTD entity", async () => {
+					const svgText = await readFile(
+						getSamplePath("illustrator-entity-namespace.svg"),
+						"utf-8",
+					);
+					detectSvg(svgText);
+				});
+
+				it("entity references when written in chunks", () => {
+					const detector = new XmlTextDetector({ fullScan: true });
+					for (const character of '<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;">&ns;</svg>') {
+						detector.write(character);
+					}
+					detector.close();
+					assert.isTrue(detector.isValid());
+					assert.strictEqual(detector.fileType?.mime, "image/svg+xml");
+				});
+
+				it("namespace entity containing character references", () => {
+					detectSvg(
+						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/sv&#103;">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("namespace entity declared after a comment containing a quote", () => {
+					detectSvg(
+						`<!DOCTYPE svg [<!-- it's --><!ELEMENT svg ANY><!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("namespace entity with brackets in the system identifier", () => {
+					detectSvg(
+						`<!DOCTYPE svg SYSTEM "http://[::1]/svg.dtd" [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("prefixed namespace declared through a single-quoted entity", () => {
+					detectSvg(
+						"<!DOCTYPE svg [<!ENTITY ns 'http://www.w3.org/2000/svg'>]><s:svg xmlns:s='&ns;'/>",
+					);
+				});
 			});
 
 			describe("invalid SVG", () => {
@@ -355,6 +419,48 @@ describe("XML detector", () => {
 
 				it("SVG with invalid closing tag in the content", () => {
 					isNotSvg("<svg><div></svg>");
+				});
+
+				it("entity resolving to another namespace", () => {
+					isNotSvg(
+						'<!DOCTYPE svg [<!ENTITY ns "urn:example:other">]><svg xmlns="&ns;"/>',
+					);
+				});
+
+				it("escaped reference is a literal namespace", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&amp;ns;"/>`,
+					);
+				});
+
+				it("declaration inside a parameter entity value", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY % unused '<!ENTITY ns "http://www.w3.org/2000/svg">'><!ENTITY ns "urn:example:other">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("external entity declared first is binding", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY ns SYSTEM "urn:example:external"><!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("undeclared entity differing only in case", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&NS;"/>`,
+					);
+				});
+
+				it("entity names are case sensitive", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY NS "urn:example:other"><!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&NS;"/>`,
+					);
+				});
+
+				it("first declaration of a repeated entity is binding", () => {
+					isNotSvg(
+						'<!DOCTYPE svg [<!ENTITY ns "urn:example:other"><!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;"/>',
+					);
 				});
 
 				it("Just an SVG starting tag", () => {

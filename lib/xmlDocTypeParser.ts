@@ -10,6 +10,18 @@ export interface ParsedDoctype {
 }
 
 /**
+ * Find the bracket opening the internal subset, ignoring brackets inside quoted identifiers.
+ */
+function findSubsetStart(doctype: string): number {
+	for (const match of doctype.matchAll(/"[^"]*"|'[^']*'|\[/g)) {
+		if (match[0] === "[") {
+			return match.index;
+		}
+	}
+	return -1;
+}
+
+/**
  * Parse the string provided by `sax`'s `ondoctype` callback.
  *
  * Examples of input:
@@ -24,7 +36,7 @@ export function parseDoctype(raw: string): ParsedDoctype {
 	// Extract internal subset, if any: "... [ ... ]"
 	let internalSubset: string | undefined;
 	let head = normalized;
-	const subsetStart = normalized.indexOf("[");
+	const subsetStart = findSubsetStart(normalized);
 	if (subsetStart !== -1 && normalized.endsWith("]")) {
 		head = normalized.slice(0, subsetStart).trim();
 		internalSubset = normalized.slice(subsetStart + 1, -1).trim();
@@ -54,4 +66,61 @@ export function parseDoctype(raw: string): ParsedDoctype {
 	}
 
 	return { raw, name, kind: "UNKNOWN", internalSubset };
+}
+
+/**
+ * Decode numeric character references, e.g. `&#103;` or `&#x67;`.
+ */
+function decodeCharacterReferences(value: string): string {
+	return value.replace(
+		/&#(?:x([0-9a-fA-F]+)|([0-9]+));/g,
+		(reference, hexadecimal, decimal) => {
+			const codePoint = hexadecimal
+				? Number.parseInt(hexadecimal, 16)
+				: Number.parseInt(decimal, 10);
+			return codePoint <= 0x10ffff
+				? String.fromCodePoint(codePoint)
+				: reference;
+		},
+	);
+}
+
+/**
+ * Extract the general entities declared in a DOCTYPE internal subset,
+ * e.g. `<!ENTITY ns_svg "http://www.w3.org/2000/svg">`.
+ * The value of an external entity is undefined. Parameter entities are ignored.
+ */
+export function parseEntities(
+	internalSubset: string,
+): Map<string, string | undefined> {
+	const entities = new Map<string, string | undefined>();
+	let declaration: string[] = [];
+	// Quoted literals are a single token, as these may contain markup
+	for (const [token] of internalSubset.matchAll(
+		/"[^"]*"|'[^']*'|[<>]|[^\s"'<>]+/g,
+	)) {
+		if (token === "<") {
+			declaration = [];
+		} else if (token !== ">") {
+			declaration.push(token);
+		} else {
+			const [keyword, name, value] = declaration;
+			// The first declaration of an entity is binding
+			if (
+				keyword === "!ENTITY" &&
+				value &&
+				name !== "%" &&
+				!entities.has(name)
+			) {
+				entities.set(
+					name,
+					/^["']/.test(value)
+						? decodeCharacterReferences(value.slice(1, -1))
+						: undefined,
+				);
+			}
+			declaration = [];
+		}
+	}
+	return entities;
 }
