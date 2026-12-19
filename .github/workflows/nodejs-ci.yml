@@ -1,13 +1,11 @@
 name: Node.js CI
 on:
   pull_request:
-    branches: [ "master" ]
+    branches: ["master"]
   push:
 
 jobs:
-
   test:
-
     runs-on: ubuntu-latest
 
     env:
@@ -18,8 +16,7 @@ jobs:
         node-version: [22.x, 24.x]
 
     steps:
-
-      - name: 'Checkout the repository'
+      - name: "Checkout the repository"
         uses: actions/checkout@v7
 
       - name: Test with Node.js ${{ matrix.node-version }}
