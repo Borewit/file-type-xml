@@ -253,7 +253,8 @@ export class XmlTextDetector {
 		this.nesting = 0;
 		this.parser.onerror = (e) => {
 			if (e.message.startsWith("Invalid character entity")) {
-				// Allow entity reference
+				// Allow entity reference, clear the error as SAX otherwise throws it on the next write
+				this.parser.resume();
 				return;
 			}
 			this.fileType = undefined;
