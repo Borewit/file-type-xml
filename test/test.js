@@ -755,6 +755,16 @@ describe("XML prolog detection (#114)", () => {
 			}
 		});
 
+		it("continues reading after an entity reference in the peeked bytes", async () => {
+			const data = Buffer.from(
+				`<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY e "ok">]><svg a="&e;" b="${"x".repeat(1000)}"/>`,
+			);
+			for (const tokenizer of await tokenizersOf(data)) {
+				assert.deepEqual(await detectXml.detect(tokenizer), expected);
+				await tokenizer.close();
+			}
+		});
+
 		it("does not throw on malformed XML", async () => {
 			for (const text of ["<a></b>", "<a/>text"]) {
 				const data = Buffer.from(`<?xml version="1.0"?>${text}`);
