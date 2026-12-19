@@ -45,7 +45,7 @@
 		"GPX"
 	],
 	"dependencies": {
-		"sax": "^1.6.1"
+		"sax": "^1.6.2"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.11",
