@@ -10,10 +10,11 @@
 		"compile-src": "tsc -p lib",
 		"compile": "yarn run  compile-src",
 		"lint:ts": "biome check",
+		"lint:ts:fix": "biome check --write",
 		"build": "yarn run clean && yarn compile",
 		"test": "mocha",
 		"prepublishOnly": "yarn run build",
-		"update-biome": "yarn add -D --exact @biomejs/biome && npx @biomejs/biome migrate --write"
+		"update:biome": "yarn add -D --exact @biomejs/biome && npx @biomejs/biome migrate --write"
 	},
 	"keywords": [
 		"file-type",
@@ -47,7 +48,7 @@
 		"sax": "^1.6.1"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.5.15",
+		"@biomejs/biome": "2.6.11",
 		"@types/sax": "^1.2.7",
 		"chai": "^6.3.0",
 		"del-cli": "^7.0.0",

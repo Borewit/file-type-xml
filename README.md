@@ -15,12 +15,13 @@ npm install @file-type/xml
 ## Usage
 
 The following example shows how to add the XML detector to [file-type](https://github.com/sindresorhus/file-type).
-```js
-import {FileTypeParser} from 'file-type';
-import {detectXml} from '@file-type/xml';
 
-const parser = new FileTypeParser({customDetectors: [detectXml]});
-const fileType = await parser.fromFile('example.kml');
+```js
+import { FileTypeParser } from "file-type";
+import { detectXml } from "@file-type/xml";
+
+const parser = new FileTypeParser({ customDetectors: [detectXml] });
+const fileType = await parser.fromFile("example.kml");
 console.log(fileType);
 ```
 
@@ -29,21 +30,23 @@ web `ReadableStream` to `parser.fromStream()`. Convert a Node.js `Readable` with
 `Readable.toWeb()`:
 
 ```js
-import {createReadStream} from 'node:fs';
-import {Readable} from 'node:stream';
+import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
 
-const fileType = await parser.fromStream(Readable.toWeb(createReadStream('example.kml')));
+const fileType = await parser.fromStream(
+	Readable.toWeb(createReadStream("example.kml")),
+);
 ```
 
 The detector inspects at most 16 KiB, including any byte order mark. To change this
 limit, create a detector with a `sampleSize` in bytes:
 
 ```js
-import {FileTypeParser} from 'file-type';
-import {createXmlDetector} from '@file-type/xml';
+import { FileTypeParser } from "file-type";
+import { createXmlDetector } from "@file-type/xml";
 
 const parser = new FileTypeParser({
-    customDetectors: [createXmlDetector({sampleSize: 64 * 1024})]
+	customDetectors: [createXmlDetector({ sampleSize: 64 * 1024 })],
 });
 ```
 
@@ -55,11 +58,14 @@ The `file-type` stream sampling option is separate; when using `fileTypeStream`,
 its `sampleSize` as well if you want a larger sample.
 
 You can also use the XML detector outside [file-type](https://github.com/sindresorhus/file-type):
+
 ```js
-import {XmlTextDetector} from '@file-type/xml';
+import { XmlTextDetector } from "@file-type/xml";
 
 const xmlTextDetector = new XmlTextDetector();
-xmlTextDetector.write('<svg xmlns="http://www.w3.org/2000/svg"><path fill="#00CD9F"/></svg>');
+xmlTextDetector.write(
+	'<svg xmlns="http://www.w3.org/2000/svg"><path fill="#00CD9F"/></svg>',
+);
 const fileType = xmlTextDetector.fileType;
 console.log(JSON.stringify(fileType)); // Outputs: {"ext":"svg","mime":"image/svg+xml"}
 ```
