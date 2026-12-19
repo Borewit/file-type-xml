@@ -55,3 +55,22 @@ export function parseDoctype(raw: string): ParsedDoctype {
 
 	return { raw, name, kind: "UNKNOWN", internalSubset };
 }
+
+/**
+ * Extract the internal general entities declared in a DOCTYPE internal subset,
+ * e.g. `<!ENTITY ns_svg "http://www.w3.org/2000/svg">`.
+ * Parameter entities and external entities are ignored.
+ */
+export function parseEntities(internalSubset: string): Map<string, string> {
+	const entityRe = /<!ENTITY\s+([^\s%"'<>&;]+)\s+(?:"([^"]*)"|'([^']*)')\s*>/g;
+	const entities = new Map<string, string>();
+	for (const [, name, doubleQuoted, singleQuoted] of internalSubset.matchAll(
+		entityRe,
+	)) {
+		// The first declaration of an entity is binding
+		if (!entities.has(name)) {
+			entities.set(name, doubleQuoted ?? singleQuoted);
+		}
+	}
+	return entities;
+}

@@ -1,7 +1,7 @@
 import sax from "sax";
 import type { ITokenizer } from "strtok3";
 import type { FileTypeResult, Detector } from "file-type";
-import { parseDoctype } from "./xmlDocTypeParser.js";
+import { parseDoctype, parseEntities } from "./xmlDocTypeParser.js";
 
 type XmlTextEncoding = "utf-8" | "utf-16be" | "utf-16le";
 
@@ -242,6 +242,7 @@ export class XmlTextDetector {
 	private firstTag: boolean;
 	private parser: sax.SAXParser;
 	private nesting: number;
+	private entities: Map<string, string>;
 	public onEnd: boolean;
 	public fileType?: FileTypeResult;
 
@@ -251,6 +252,7 @@ export class XmlTextDetector {
 		this.onEnd = false;
 		this.parser = sax.parser(true, { xmlns: true });
 		this.nesting = 0;
+		this.entities = new Map();
 		this.parser.onerror = (e) => {
 			if (e.message.startsWith("Invalid character entity")) {
 				// Allow entity reference, clear the error as SAX otherwise throws it on the next write
@@ -266,9 +268,10 @@ export class XmlTextDetector {
 				return;
 			}
 			this.firstTag = false;
-			if ((node as sax.QualifiedTag).uri) {
+			const { uri } = node as sax.QualifiedTag;
+			if (uri) {
 				// Resolve file-type boot root element namespace
-				this.fileType = namespaceMapping[(node as sax.QualifiedTag).uri];
+				this.fileType = namespaceMapping[this.resolveNamespace(uri)];
 			} else if (node.name) {
 				// Fall back on element name if there is no namespace
 				this.fileType = rootNameMapping[node.name.toLowerCase()];
@@ -282,6 +285,9 @@ export class XmlTextDetector {
 				return;
 			}
 			const docType = parseDoctype(rawDocType);
+			if (docType.internalSubset) {
+				this.entities = parseEntities(docType.internalSubset);
+			}
 			if (docType.kind === "PUBLIC" && docType.publicId) {
 				this.fileType = docTypeMapping[docType.publicId];
 				if (this.fileType && !this.options.fullScan) {
@@ -292,6 +298,16 @@ export class XmlTextDetector {
 		this.parser.onclosetag = () => {
 			--this.nesting;
 		};
+	}
+
+	/**
+	 * Resolve a namespace declared as a single entity reference, e.g. `xmlns="&ns_svg;"`.
+	 * SAX leaves references to entities declared in the DOCTYPE unexpanded.
+	 * Deliberately not a general expansion, to avoid entity expansion attacks.
+	 */
+	private resolveNamespace(uri: string): string {
+		const reference = /^&([^&;]+);$/.exec(uri);
+		return (reference && this.entities.get(reference[1])) ?? uri;
 	}
 
 	write(text: string) {
