@@ -114,7 +114,7 @@ __metadata:
     file-type: "npm:^22.3.0"
     mocha: "npm:^12.0.3"
     sax: "npm:^1.6.1"
-    strtok3: "npm:^10.3.5"
+    strtok3: "npm:^10.10.0"
     typescript: "npm:^7.0.2"
   languageName: unknown
   linkType: soft
@@ -794,12 +794,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strtok3@npm:^10.3.5":
-  version: 10.3.5
-  resolution: "strtok3@npm:10.3.5"
+"strtok3@npm:^10.10.0":
+  version: 10.10.0
+  resolution: "strtok3@npm:10.10.0"
   dependencies:
     "@tokenizer/token": "npm:^0.3.0"
-  checksum: 10c0/8d2477b239054c9f1f5b14a65d531147ca158ab9887fdc2d0938e77b7ec8891fb683b58254c7643afd5d98a421a59207534d491762b111f58c795071ecbe9fd1
+  checksum: 10c0/1ff04f5a384e20ae69a900406ab8954f99799d16d48a30cc44a3b3ab480dce2b789a4421f38ecd210220f4cc095addc5ac58936373854ff889b3763b867234e1
   languageName: node
   linkType: hard
 
