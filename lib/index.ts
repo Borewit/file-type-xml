@@ -163,79 +163,85 @@ interface IXmlTextDetectorOptions {
 /**
  * Maps the root element namespace to the corresponding file-type
  */
-const namespaceMapping: { [id: string]: FileTypeResult } = {
-	"http://www.w3.org/2000/svg": fileType.svg,
-	"http://www.w3.org/1999/xhtml": {
-		ext: "xhtml",
-		mime: "application/xhtml+xml",
-	},
-	"http://www.opengis.net/kml/2.2": {
-		ext: "kml",
-		mime: "application/vnd.google-earth.kml+xml",
-	},
-	"http://www.opengis.net/gml": {
-		ext: "gml",
-		mime: "application/gml+xml",
-	},
-	"http://www.w3.org/ns/ttml": {
-		ext: "ttml",
-		mime: "application/ttml+xml",
-	},
-	"http://www.w3.org/2001/SMIL20/Language": fileType.smil,
-	"http://www.w3.org/2005/Atom": {
-		ext: "atom",
-		mime: "application/atom+xml",
-	},
-	"urn:oasis:names:tc:xliff:document:2.0": {
-		ext: "xlf",
-		mime: "application/xliff+xml",
-	},
-	"http://docbook.org/ns/docbook": fileType.docBook,
-	"http://www.tei-c.org/ns/1.0": {
-		ext: "tei",
-		mime: "application/tei+xml",
-	},
-	"http://www.w3.org/1998/Math/MathML": {
-		ext: "mml",
-		mime: "application/mathml+xml",
-	},
-	"http://www.topografix.com/GPX/1/0": fileType.gpx,
-	"http://www.topografix.com/GPX/1/1": fileType.gpx,
-};
+const namespaceMapping = new Map<string, FileTypeResult>(
+	Object.entries({
+		"http://www.w3.org/2000/svg": fileType.svg,
+		"http://www.w3.org/1999/xhtml": {
+			ext: "xhtml",
+			mime: "application/xhtml+xml",
+		},
+		"http://www.opengis.net/kml/2.2": {
+			ext: "kml",
+			mime: "application/vnd.google-earth.kml+xml",
+		},
+		"http://www.opengis.net/gml": {
+			ext: "gml",
+			mime: "application/gml+xml",
+		},
+		"http://www.w3.org/ns/ttml": {
+			ext: "ttml",
+			mime: "application/ttml+xml",
+		},
+		"http://www.w3.org/2001/SMIL20/Language": fileType.smil,
+		"http://www.w3.org/2005/Atom": {
+			ext: "atom",
+			mime: "application/atom+xml",
+		},
+		"urn:oasis:names:tc:xliff:document:2.0": {
+			ext: "xlf",
+			mime: "application/xliff+xml",
+		},
+		"http://docbook.org/ns/docbook": fileType.docBook,
+		"http://www.tei-c.org/ns/1.0": {
+			ext: "tei",
+			mime: "application/tei+xml",
+		},
+		"http://www.w3.org/1998/Math/MathML": {
+			ext: "mml",
+			mime: "application/mathml+xml",
+		},
+		"http://www.topografix.com/GPX/1/0": fileType.gpx,
+		"http://www.topografix.com/GPX/1/1": fileType.gpx,
+	}),
+);
 
 /**
  * Maps the root element name to the corresponding file-type.
  * Used for Non-namespaced XML
  */
-const rootNameMapping: { [id: string]: FileTypeResult } = {
-	opml: {
-		ext: "opml",
-		mime: "text/x-opml",
-	},
-	plist: fileType.plist,
-	rss: {
-		ext: "rss",
-		mime: "application/rss+xml",
-	},
-	"score-partwise": fileType.musicXml,
-	smil: fileType.smil,
-	svg: fileType.svg,
-};
+const rootNameMapping = new Map<string, FileTypeResult>(
+	Object.entries({
+		opml: {
+			ext: "opml",
+			mime: "text/x-opml",
+		},
+		plist: fileType.plist,
+		rss: {
+			ext: "rss",
+			mime: "application/rss+xml",
+		},
+		"score-partwise": fileType.musicXml,
+		smil: fileType.smil,
+		svg: fileType.svg,
+	}),
+);
 
 /**
  * Maps DOCTYPE public identifier to the corresponding file-type
  */
-const docTypeMapping: { [id: string]: FileTypeResult } = {
-	"-//OASIS//DTD DocBook XML V4.0//EN": fileType.docBook,
-	"-//OASIS//DTD DocBook XML V4.1//EN": fileType.docBook,
-	"-//OASIS//DTD DocBook XML V4.2//EN": fileType.docBook,
-	"-//OASIS//DTD DocBook XML V4.3//EN": fileType.docBook,
-	"-//OASIS//DTD DocBook XML V4.4//EN": fileType.docBook,
-	"-//OASIS//DTD DocBook XML V4.5//EN": fileType.docBook,
-	"-//Recordare//DTD MusicXML 4.0 Partwise//EN": fileType.musicXml,
-	"-//Apple//DTD PLIST 1.0//EN": fileType.plist,
-	"ISO//Web3D//DTD X3D 3.3//EN": fileType.x3d,
-};
+const docTypeMapping = new Map<string, FileTypeResult>(
+	Object.entries({
+		"-//OASIS//DTD DocBook XML V4.0//EN": fileType.docBook,
+		"-//OASIS//DTD DocBook XML V4.1//EN": fileType.docBook,
+		"-//OASIS//DTD DocBook XML V4.2//EN": fileType.docBook,
+		"-//OASIS//DTD DocBook XML V4.3//EN": fileType.docBook,
+		"-//OASIS//DTD DocBook XML V4.4//EN": fileType.docBook,
+		"-//OASIS//DTD DocBook XML V4.5//EN": fileType.docBook,
+		"-//Recordare//DTD MusicXML 4.0 Partwise//EN": fileType.musicXml,
+		"-//Apple//DTD PLIST 1.0//EN": fileType.plist,
+		"ISO//Web3D//DTD X3D 3.3//EN": fileType.x3d,
+	}),
+);
 
 /** Entities predefined by XML, a DOCTYPE cannot change their meaning */
 const predefinedEntities = new Set(["amp", "lt", "gt", "quot", "apos"]);
@@ -272,10 +278,10 @@ export class XmlTextDetector {
 			const { uri } = node as sax.QualifiedTag;
 			if (uri) {
 				// Resolve file-type boot root element namespace
-				this.fileType = namespaceMapping[uri];
+				this.fileType = namespaceMapping.get(uri);
 			} else if (node.name) {
 				// Fall back on element name if there is no namespace
-				this.fileType = rootNameMapping[node.name.toLowerCase()];
+				this.fileType = rootNameMapping.get(node.name.toLowerCase());
 			}
 			if (this.fileType && !this.options.fullScan) {
 				this.onEnd = true;
@@ -290,7 +296,7 @@ export class XmlTextDetector {
 				this.declareEntities(docType.internalSubset);
 			}
 			if (docType.kind === "PUBLIC" && docType.publicId) {
-				this.fileType = docTypeMapping[docType.publicId];
+				this.fileType = docTypeMapping.get(docType.publicId);
 				if (this.fileType && !this.options.fullScan) {
 					this.onEnd = true;
 				}
@@ -307,11 +313,17 @@ export class XmlTextDetector {
 	 * Any other declared entity is left as a literal reference.
 	 */
 	private declareEntities(internalSubset: string) {
-		const { ENTITIES } = this.parser;
+		const parser = this.parser as sax.SAXParser & { entity: string };
 		for (const [name, value] of parseEntities(internalSubset)) {
-			if (!predefinedEntities.has(name)) {
-				ENTITIES[name] = value && namespaceMapping[value] ? value : `&${name};`;
+			if (predefinedEntities.has(name)) {
+				continue;
 			}
+			const replacement =
+				value && namespaceMapping.has(value) ? value : `&${name};`;
+			Object.defineProperty(parser.ENTITIES, name, {
+				// SAX falls back on the lower case name, while XML names are case-sensitive
+				get: () => (parser.entity === name ? replacement : undefined),
+			});
 		}
 	}
 

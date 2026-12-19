@@ -10,6 +10,18 @@ export interface ParsedDoctype {
 }
 
 /**
+ * Find the bracket opening the internal subset, ignoring brackets inside quoted identifiers.
+ */
+function findSubsetStart(doctype: string): number {
+	for (const match of doctype.matchAll(/"[^"]*"|'[^']*'|\[/g)) {
+		if (match[0] === "[") {
+			return match.index;
+		}
+	}
+	return -1;
+}
+
+/**
  * Parse the string provided by `sax`'s `ondoctype` callback.
  *
  * Examples of input:
@@ -24,7 +36,7 @@ export function parseDoctype(raw: string): ParsedDoctype {
 	// Extract internal subset, if any: "... [ ... ]"
 	let internalSubset: string | undefined;
 	let head = normalized;
-	const subsetStart = normalized.indexOf("[");
+	const subsetStart = findSubsetStart(normalized);
 	if (subsetStart !== -1 && normalized.endsWith("]")) {
 		head = normalized.slice(0, subsetStart).trim();
 		internalSubset = normalized.slice(subsetStart + 1, -1).trim();

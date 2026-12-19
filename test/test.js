@@ -300,6 +300,21 @@ describe("XML detector", () => {
 		});
 	});
 
+	it("does not resolve names of built-in object properties", async () => {
+		for (const text of [
+			"<constructor/>",
+			'<a xmlns="constructor"/>',
+			'<!DOCTYPE a PUBLIC "constructor" "a.dtd"><a/>',
+			'<!DOCTYPE a [<!ENTITY ns "constructor">]><a xmlns="&ns;"/>',
+		]) {
+			assert.deepEqual(
+				await detectXml.detect(fromBuffer(Buffer.from(text))),
+				{ ext: "xml", mime: "application/xml" },
+				text,
+			);
+		}
+	});
+
 	describe("XmlTextDetector", () => {
 		describe("SVG Text detection", () => {
 			function detectSvg(svgText) {
@@ -380,6 +395,12 @@ describe("XML detector", () => {
 					);
 				});
 
+				it("namespace entity with brackets in the system identifier", () => {
+					detectSvg(
+						`<!DOCTYPE svg SYSTEM "http://[::1]/svg.dtd" [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
 				it("prefixed namespace declared through a single-quoted entity", () => {
 					detectSvg(
 						"<!DOCTYPE svg [<!ENTITY ns 'http://www.w3.org/2000/svg'>]><s:svg xmlns:s='&ns;'/>",
@@ -421,6 +442,12 @@ describe("XML detector", () => {
 				it("external entity declared first is binding", () => {
 					isNotSvg(
 						`<!DOCTYPE svg [<!ENTITY ns SYSTEM "urn:example:external"><!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&ns;"/>`,
+					);
+				});
+
+				it("undeclared entity differing only in case", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&NS;"/>`,
 					);
 				});
 
