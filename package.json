@@ -47,7 +47,7 @@
 		"sax": "^1.6.1"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.5.15",
+		"@biomejs/biome": "2.6.11",
 		"@types/sax": "^1.2.7",
 		"chai": "^6.3.0",
 		"del-cli": "^7.0.0",
