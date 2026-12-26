@@ -84,6 +84,7 @@ console.log(JSON.stringify(fileType)); // Outputs: {"ext":"svg","mime":"image/sv
 - [OPML (Outline Processor Markup Language)](https://en.wikipedia.org/wiki/OPML)
 - [RSS (RDF Site Summary or Really Simple Syndication)](https://en.wikipedia.org/wiki/RSS)
 - [SMIL: (Synchronized Multimedia Integration Language)](https://en.wikipedia.org/wiki/Synchronized_Multimedia_Integration_Language)
+- [Spherical Video V1 metadata](https://github.com/google/spatial-media/blob/master/docs/spherical-video-rfc.md), reported as `application/x-spherical-video+xml`
 - [SVG: (Scalable Vector Graphics)](https://en.wikipedia.org/wiki/SVG)
 - [TEI, Text Encoding Initiative](https://en.wikipedia.org/wiki/Text_Encoding_Initiative)
 - [TTML: (Timed Text Markup Language)](https://en.wikipedia.org/wiki/Timed_Text_Markup_Language)

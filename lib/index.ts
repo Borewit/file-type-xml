@@ -142,6 +142,10 @@ export const fileType = {
 		ext: "plist",
 		mime: "application/x-plist",
 	},
+	sphericalVideo: {
+		ext: "xml",
+		mime: "application/x-spherical-video+xml",
+	},
 	smil: {
 		ext: "smil",
 		mime: "application/smil+xml",
@@ -202,6 +206,18 @@ const namespaceMapping = new Map<string, FileTypeResult>(
 		},
 		"http://www.topografix.com/GPX/1/0": fileType.gpx,
 		"http://www.topografix.com/GPX/1/1": fileType.gpx,
+	}),
+);
+
+/**
+ * Maps the namespace and local name of the root element to the corresponding file-type.
+ * Used where the namespace alone is shared with other formats, e.g. RDF.
+ */
+const qualifiedNameMapping = new Map<string, FileTypeResult>(
+	Object.entries({
+		// Spherical Video V1: https://github.com/google/spatial-media/blob/master/docs/spherical-video-rfc.md
+		"http://www.w3.org/1999/02/22-rdf-syntax-ns# SphericalVideo":
+			fileType.sphericalVideo,
 	}),
 );
 
@@ -275,10 +291,12 @@ export class XmlTextDetector {
 				return;
 			}
 			this.firstTag = false;
-			const { uri } = node as sax.QualifiedTag;
+			const { uri, local } = node as sax.QualifiedTag;
 			if (uri) {
-				// Resolve file-type boot root element namespace
-				this.fileType = namespaceMapping.get(uri);
+				// Resolve file-type by root element namespace, and local name where the namespace is shared
+				this.fileType =
+					qualifiedNameMapping.get(`${uri} ${local}`) ??
+					namespaceMapping.get(uri);
 			} else if (node.name) {
 				// Fall back on element name if there is no namespace
 				this.fileType = rootNameMapping.get(node.name.toLowerCase());
