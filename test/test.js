@@ -235,6 +235,20 @@ describe("XML detector", () => {
 				ext: "gpx",
 			});
 		});
+
+		it("should detect Spherical Video V1 metadata", async () => {
+			await expectXmlDetection("spherical-video-v1.xml", {
+				mime: "application/x-spherical-video+xml",
+				ext: "xml",
+			});
+		});
+
+		it("should not detect other RDF documents as Spherical Video", async () => {
+			await expectXmlDetection("rdf.xml", {
+				mime: "application/xml",
+				ext: "xml",
+			});
+		});
 	});
 
 	describe("Handle different text encoding", () => {
