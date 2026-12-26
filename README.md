@@ -82,6 +82,7 @@ console.log(JSON.stringify(fileType)); // Outputs: {"ext":"svg","mime":"image/sv
 - [MathML (Mathematical Markup Language)](https://en.wikipedia.org/wiki/MathML)
 - [MusicXML, Uncompressed](https://en.wikipedia.org/wiki/MusicXML)
 - [OPML (Outline Processor Markup Language)](https://en.wikipedia.org/wiki/OPML)
+- [RDF/XML (Resource Description Framework)](https://en.wikipedia.org/wiki/RDF/XML)
 - [RSS (RDF Site Summary or Really Simple Syndication)](https://en.wikipedia.org/wiki/RSS)
 - [SMIL: (Synchronized Multimedia Integration Language)](https://en.wikipedia.org/wiki/Synchronized_Multimedia_Integration_Language)
 - [Spherical Video V1 metadata](https://github.com/google/spatial-media/blob/master/docs/spherical-video-rfc.md), reported as `application/x-spherical-video+xml`

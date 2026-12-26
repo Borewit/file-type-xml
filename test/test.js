@@ -243,8 +243,22 @@ describe("XML detector", () => {
 			});
 		});
 
-		it("should not detect other RDF documents as Spherical Video", async () => {
-			await expectXmlDetection("rdf.xml", {
+		it("should detect RDF/XML", async () => {
+			await expectXmlDetection("sample.rdf", {
+				mime: "application/rdf+xml",
+				ext: "rdf",
+			});
+		});
+
+		it("should detect RDF/XML with its namespace declared through an entity", async () => {
+			await expectXmlDetection("rdf-entity-namespace.rdf", {
+				mime: "application/rdf+xml",
+				ext: "rdf",
+			});
+		});
+
+		it("should not detect other RDF root elements as RDF/XML", async () => {
+			await expectXmlDetection("rdf-description-root.xml", {
 				mime: "application/xml",
 				ext: "xml",
 			});
