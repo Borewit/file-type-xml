@@ -5,6 +5,9 @@
 	"type": "module",
 	"types": "./lib/index.d.ts",
 	"exports": "./lib/index.js",
+	"engines": {
+		"node": ">=22"
+	},
 	"scripts": {
 		"clean": "del-cli 'lib/**/*.js' 'lib/**/*.js.map' 'lib/**/*.d.ts' 'src/**/*.d.ts'",
 		"compile-src": "tsc -p lib",

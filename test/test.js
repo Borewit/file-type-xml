@@ -343,6 +343,26 @@ describe("XML detector", () => {
 		}
 	});
 
+	it("decodes character references in a namespace", async () => {
+		for (const text of [
+			'<svg xmlns="http://www.w3.org/2000/sv&#103;"/>',
+			'<svg xmlns="http://www.w3.org/2000/sv&#x67;"/>',
+		]) {
+			assert.deepEqual(
+				await detectXml.detect(fromBuffer(Buffer.from(text))),
+				{ ext: "svg", mime: "image/svg+xml" },
+				text,
+			);
+			const xmlTextDetector = new XmlTextDetector();
+			xmlTextDetector.write(text);
+			assert.deepEqual(
+				xmlTextDetector.fileType,
+				{ ext: "svg", mime: "image/svg+xml" },
+				text,
+			);
+		}
+	});
+
 	describe("XmlTextDetector", () => {
 		describe("SVG Text detection", () => {
 			function detectSvg(svgText) {
