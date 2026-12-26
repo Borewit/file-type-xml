@@ -142,6 +142,10 @@ export const fileType = {
 		ext: "plist",
 		mime: "application/x-plist",
 	},
+	rdf: {
+		ext: "rdf",
+		mime: "application/rdf+xml",
+	},
 	sphericalVideo: {
 		ext: "xml",
 		mime: "application/x-spherical-video+xml",
@@ -215,6 +219,7 @@ const namespaceMapping = new Map<string, FileTypeResult>(
  */
 const qualifiedNameMapping = new Map<string, FileTypeResult>(
 	Object.entries({
+		"http://www.w3.org/1999/02/22-rdf-syntax-ns# RDF": fileType.rdf,
 		// Spherical Video V1: https://github.com/google/spatial-media/blob/master/docs/spherical-video-rfc.md
 		"http://www.w3.org/1999/02/22-rdf-syntax-ns# SphericalVideo":
 			fileType.sphericalVideo,
