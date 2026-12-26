@@ -343,6 +343,26 @@ describe("XML detector", () => {
 		}
 	});
 
+	it("decodes character references in a namespace", async () => {
+		for (const text of [
+			'<svg xmlns="http://www.w3.org/2000/sv&#103;"/>',
+			'<svg xmlns="http://www.w3.org/2000/sv&#x67;"/>',
+		]) {
+			assert.deepEqual(
+				await detectXml.detect(fromBuffer(Buffer.from(text))),
+				{ ext: "svg", mime: "image/svg+xml" },
+				text,
+			);
+			const xmlTextDetector = new XmlTextDetector();
+			xmlTextDetector.write(text);
+			assert.deepEqual(
+				xmlTextDetector.fileType,
+				{ ext: "svg", mime: "image/svg+xml" },
+				text,
+			);
+		}
+	});
+
 	describe("XmlTextDetector", () => {
 		describe("SVG Text detection", () => {
 			function detectSvg(svgText) {
@@ -434,6 +454,18 @@ describe("XML detector", () => {
 						"<!DOCTYPE svg [<!ENTITY ns 'http://www.w3.org/2000/svg'>]><s:svg xmlns:s='&ns;'/>",
 					);
 				});
+
+				it("namespace entity named like an HTML entity", () => {
+					detectSvg(
+						`<!DOCTYPE svg [<!ENTITY nbsp "http://www.w3.org/2000/svg">]><svg xmlns="&nbsp;"/>`,
+					);
+				});
+
+				it("namespace entity differing from a predefined entity only by case", () => {
+					detectSvg(
+						`<!DOCTYPE svg [<!ENTITY AMP "http://www.w3.org/2000/svg">]><svg xmlns="&AMP;"/>`,
+					);
+				});
 			});
 
 			describe("invalid SVG", () => {
@@ -458,6 +490,22 @@ describe("XML detector", () => {
 				it("escaped reference is a literal namespace", () => {
 					isNotSvg(
 						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&amp;ns;"/>`,
+					);
+				});
+
+				it("xml prefix bound to another namespace", () => {
+					isNotSvg(`<xml:svg xmlns:xml="http://www.w3.org/2000/svg"/>`);
+				});
+
+				it("xmlns prefix declared on a descendant", () => {
+					isNotSvg(
+						`<svg xmlns="http://www.w3.org/2000/svg"><g xmlns:xmlns="urn:example"/></svg>`,
+					);
+				});
+
+				it("escaped reference next to an unresolved entity in another attribute", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg id="&other;" xmlns="&amp;ns;"/>`,
 					);
 				});
 

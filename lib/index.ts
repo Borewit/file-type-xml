@@ -1,4 +1,4 @@
-import sax from "sax";
+import sax, { type QualifiedTag, type SAXParser } from "sax";
 import type { ITokenizer } from "strtok3";
 import type { FileTypeResult, Detector } from "file-type";
 import { parseDoctype, parseEntities } from "./xmlDocTypeParser.js";
@@ -275,13 +275,17 @@ const docTypeMapping = new Map<string, FileTypeResult>(
 );
 
 /** Entities predefined by XML, a DOCTYPE cannot change their meaning */
-const predefinedEntities = new Set(["amp", "lt", "gt", "quot", "apos"]);
+const xmlEntities = new Map(
+	Object.entries({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }),
+);
 
 export class XmlTextDetector {
 	private options: IXmlTextDetectorOptions;
 	private firstTag: boolean;
-	private parser: sax.SAXParser;
+	private parser: SAXParser<true>;
 	private nesting: number;
+	/** Namespaces declared through an entity in the DOCTYPE, by entity name */
+	private namespaceEntities = new Map<string, string>();
 	public onEnd: boolean;
 	public fileType?: FileTypeResult;
 
@@ -289,7 +293,17 @@ export class XmlTextDetector {
 		this.options = options ?? {};
 		this.firstTag = true;
 		this.onEnd = false;
-		this.parser = sax.parser(true, { xmlns: true });
+		// Positions are not used, and counting them makes each error far more costly
+		this.parser = sax.parser(true, { xmlns: true, position: false });
+		// SAX looks up the exact name, then the lower case name, while XML names are case-sensitive.
+		// Answer every name, so SAX never falls back on the lower case name.
+		this.parser.ENTITIES = new Proxy(
+			{},
+			{
+				get: (_target, name) =>
+					typeof name === "string" ? this.resolveEntity(name) : undefined,
+			},
+		);
 		this.nesting = 0;
 		this.parser.onerror = (e) => {
 			if (e.message.startsWith("Invalid character entity")) {
@@ -306,7 +320,7 @@ export class XmlTextDetector {
 				return;
 			}
 			this.firstTag = false;
-			const { uri, local } = node as sax.QualifiedTag;
+			const { uri, local } = node as QualifiedTag;
 			if (uri) {
 				// Resolve file-type by root element namespace, and local name where the namespace is shared
 				this.fileType =
@@ -326,7 +340,7 @@ export class XmlTextDetector {
 			}
 			const docType = parseDoctype(rawDocType);
 			if (docType.internalSubset) {
-				this.declareEntities(docType.internalSubset);
+				this.declareNamespaceEntities(docType.internalSubset);
 			}
 			if (docType.kind === "PUBLIC" && docType.publicId) {
 				this.fileType = docTypeMapping.get(docType.publicId);
@@ -341,23 +355,25 @@ export class XmlTextDetector {
 	}
 
 	/**
-	 * Let SAX resolve entities declared in the DOCTYPE, e.g. `xmlns="&ns_svg;"`.
-	 * Only known namespaces are expanded, to avoid entity expansion attacks.
-	 * Any other declared entity is left as a literal reference.
+	 * Keep the entities declared in the DOCTYPE which hold a known namespace, e.g. for `xmlns="&ns_svg;"`.
+	 * Other entities are never expanded, to avoid entity expansion attacks.
 	 */
-	private declareEntities(internalSubset: string) {
-		const parser = this.parser as sax.SAXParser & { entity: string };
+	private declareNamespaceEntities(internalSubset: string) {
 		for (const [name, value] of parseEntities(internalSubset)) {
-			if (predefinedEntities.has(name)) {
-				continue;
+			if (value && knownNamespaces.has(value)) {
+				this.namespaceEntities.set(name, value);
 			}
-			const replacement =
-				value && knownNamespaces.has(value) ? value : `&${name};`;
-			Object.defineProperty(parser.ENTITIES, name, {
-				// SAX falls back on the lower case name, while XML names are case-sensitive
-				get: () => (parser.entity === name ? replacement : undefined),
-			});
 		}
+	}
+
+	/**
+	 * The value of an entity reference: a predefined entity, or a namespace declared in the DOCTYPE.
+	 * HTML entities do not exist in XML. Any other reference is left as is.
+	 */
+	private resolveEntity(name: string): string {
+		return (
+			xmlEntities.get(name) ?? this.namespaceEntities.get(name) ?? `&${name};`
+		);
 	}
 
 	write(text: string) {
