@@ -227,6 +227,16 @@ const qualifiedNameMapping = new Map<string, FileTypeResult>(
 );
 
 /**
+ * Namespaces which a DOCTYPE entity may declare, those of both namespace mappings
+ */
+const knownNamespaces = new Set([
+	...namespaceMapping.keys(),
+	...Array.from(qualifiedNameMapping.keys(), (key) =>
+		key.slice(0, key.lastIndexOf(" ")),
+	),
+]);
+
+/**
  * Maps the root element name to the corresponding file-type.
  * Used for Non-namespaced XML
  */
@@ -342,7 +352,7 @@ export class XmlTextDetector {
 				continue;
 			}
 			const replacement =
-				value && namespaceMapping.has(value) ? value : `&${name};`;
+				value && knownNamespaces.has(value) ? value : `&${name};`;
 			Object.defineProperty(parser.ENTITIES, name, {
 				// SAX falls back on the lower case name, while XML names are case-sensitive
 				get: () => (parser.entity === name ? replacement : undefined),
