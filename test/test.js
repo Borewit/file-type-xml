@@ -434,6 +434,12 @@ describe("XML detector", () => {
 						"<!DOCTYPE svg [<!ENTITY ns 'http://www.w3.org/2000/svg'>]><s:svg xmlns:s='&ns;'/>",
 					);
 				});
+
+				it("namespace entity named like an HTML entity", () => {
+					detectSvg(
+						`<!DOCTYPE svg [<!ENTITY nbsp "http://www.w3.org/2000/svg">]><svg xmlns="&nbsp;"/>`,
+					);
+				});
 			});
 
 			describe("invalid SVG", () => {
@@ -458,6 +464,12 @@ describe("XML detector", () => {
 				it("escaped reference is a literal namespace", () => {
 					isNotSvg(
 						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg xmlns="&amp;ns;"/>`,
+					);
+				});
+
+				it("escaped reference next to an unresolved entity in another attribute", () => {
+					isNotSvg(
+						`<!DOCTYPE svg [<!ENTITY ns "http://www.w3.org/2000/svg">]><svg id="&other;" xmlns="&amp;ns;"/>`,
 					);
 				});
 
