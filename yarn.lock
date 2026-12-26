@@ -133,7 +133,7 @@ __metadata:
     del-cli: "npm:^7.0.0"
     file-type: "npm:^22.4.0"
     mocha: "npm:^12.0.3"
-    sax: "npm:^1.6.2"
+    sax: "npm:^2.0.0"
     strtok3: "npm:^10.10.1"
     typescript: "npm:^7.1.2"
   languageName: unknown
@@ -800,10 +800,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"sax@npm:^1.6.2":
-  version: 1.6.2
-  resolution: "sax@npm:1.6.2"
-  checksum: 10c0/3115882632c3fad7250173e59d6cad286ba31c57a3020d5938c0923539bb9c7156f3e4ee95a8186ad62ef78a897c4304435bb54ed15461b9c6c6154076b24d81
+"sax@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "sax@npm:2.0.0"
+  checksum: 10c0/251e1c6984ff679b47bfb9b935865879e8c275448c085c058d983addc80977a96d2a16f9b245686505ff84675d4b0ef0572a0d788f7940402d5cc100a88927e5
   languageName: node
   linkType: hard
 
